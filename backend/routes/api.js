@@ -4,7 +4,7 @@ const router = express.Router();
 const { getDailyConcept, triggerCronGeneration } = require('../controllers/conceptController');
 const { generateQuiz } = require('../controllers/quizController');
 const { handleChat } = require('../controllers/chatController');
-const { saveUserConfig } = require('../controllers/userController'); // <-- NOUVEAU
+const { saveUserConfig, triggerTestNotification } = require('../controllers/userController');
 
 // Route configurations
 router.post('/concept', getDailyConcept);
@@ -15,10 +15,9 @@ router.post('/chat', handleChat);
 router.post('/cron/generate', triggerCronGeneration);
 
 // User configuration endpoint
-router.post('/user/config', saveUserConfig); // <-- NOUVEAU
-const { saveUserConfig, triggerTestNotification } = require('../controllers/userController'); // <-- MODIFIED
+router.post('/user/config', saveUserConfig);
 
-// Add this route under your other configurations
+// Direct trigger for testing notifications
 router.post('/user/test-push', triggerTestNotification);
 
 module.exports = router;
