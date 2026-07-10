@@ -1,5 +1,6 @@
 const supabase = require('../config/supabase');
 const { generateJSON } = require('../services/groqService');
+const { broadcastDailyConcept } = require('../services/notificationService');
 
 const FRAMEWORKS = ['flutter', 'angular'];
 const LANGUAGES = ['fr', 'en'];
@@ -138,6 +139,13 @@ Choose a random, highly specific topic (e.g., Change Detection, Dependency Injec
           executionResults.push({ framework, language, status: 'insert_failed', error: insertError.message });
         } else {
           executionResults.push({ framework, language, status: 'successfully_generated_and_cached', title: generatedContent.title });
+          
+          // Trigger the FCM notification dispatch
+          const teaser = language === 'fr' 
+            ? 'Découvrez votre concept de développement du jour !' 
+            : 'Check out your development concept of the day!';
+            
+          await broadcastDailyConcept(framework, language, generatedContent.title, teaser);
         }
       }
     }

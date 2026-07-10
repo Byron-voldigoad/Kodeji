@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1040881507969",
+    "project_id": "kodeji-76b43",
+    "storage_bucket": "kodeji-76b43.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1040881507969:android:0e5e5138872fca4bb47780",
+        "android_client_info": {
+          "package_name": "com.example.frontend"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCdfFeQ0y6xboR-h-tf05ICazMX8BWxZAY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

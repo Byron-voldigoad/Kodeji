@@ -1,0 +1,120 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'firebase_options.dart';
+import 'core/theme/app_theme.dart';
+import 'core/network/api_client.dart';
+import 'features/home/screens/main_screen.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  // Initialize Firebase natively
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  runApp(
+    const ProviderScope(
+      child: KodejiApp(),
+    ),
+  );
+}
+
+class KodejiApp extends ConsumerStatefulWidget {
+  const KodejiApp({super.key});
+
+  @override
+  ConsumerState<KodejiApp> createState() => _KodejiAppState();
+}
+
+class _KodejiAppState extends ConsumerState<KodejiApp> {
+  @override
+  void initState() {
+    super.initState();
+    _setupPushNotifications();
+  }
+
+  /// Handles permissions and token generation safely on mobile devices
+  Future<void> _setupPushNotifications() async {
+    if (kIsWeb) {
+      print('FCM: Web target detected. Skipping mobile push notifications registration.');
+      return;
+    }
+
+    try {
+      final messaging = FirebaseMessaging.instance;
+
+      // 1. Request user permission (mainly for iOS and Android 13+)
+      await messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+
+      // 2. Retrieve the token directly (bypassing the restrictive check for older Android overlays)
+      final token = await messaging.getToken();
+
+      if (token != null) {
+        print('FCM: Native Mobile Token generated: $token');
+        await _syncTokenWithServer(token);
+      }
+
+      // 3. Listen to incoming foreground notifications
+      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+        if (message.notification != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('${message.notification!.title}: ${message.notification!.body}'),
+              backgroundColor: AppTheme.primary,
+            ),
+          );
+        }
+      });
+    } catch (e) {
+      print('FCM: Initialization failed: $e');
+    }
+  }
+
+  /// Sends the native FCM token and current preferences to the backend
+  Future<void> _syncTokenWithServer(String token) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final framework = prefs.getString('framework') ?? 'flutter';
+      final language = prefs.getString('language') ?? 'fr';
+
+      final response = await http.post(
+        Uri.parse('${ApiClient.baseUrl}/user/config'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'fcm_token': token,
+          'framework_active': framework,
+          'language': language,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        print('FCM: Token synchronized successfully with backend.');
+      } else {
+        print('FCM: Backend returned error code: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('FCM: Failed to synchronize token with server: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Kodeji',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.darkTheme,
+      home: const MainScreen(),
+    );
+  }
+}
