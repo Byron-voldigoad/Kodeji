@@ -20,4 +20,10 @@ router.post('/user/config', saveUserConfig);
 // Direct trigger for testing notifications
 router.post('/user/test-push', triggerTestNotification);
 
+// Client log reporting endpoint for debugging release builds
+router.post('/log', (req, res) => {
+  console.log(`[CLIENT-SIDE LOG] [${new Date().toISOString()}]:`, req.body);
+  res.sendStatus(200);
+});
+
 module.exports = router;

@@ -40,6 +40,25 @@ class _KodejiAppState extends ConsumerState<KodejiApp> {
     _setupPushNotifications();
   }
 
+  /// Sends diagnostic logs to the backend to help troubleshoot production issues
+  Future<void> _reportLog(String message, [dynamic error]) async {
+    try {
+      final body = {
+        'message': message,
+        'error': error?.toString(),
+        'timestamp': DateTime.now().toIso8601String(),
+        'platform': defaultTargetPlatform.toString(),
+      };
+      await http.post(
+        Uri.parse('${ApiClient.baseUrl}/log'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(body),
+      );
+    } catch (e) {
+      debugPrint('FCM Logging: Failed to send remote log: $e');
+    }
+  }
+
   /// Handles permissions and token generation safely on mobile devices
   Future<void> _setupPushNotifications() async {
     if (kIsWeb) {
@@ -62,7 +81,11 @@ class _KodejiAppState extends ConsumerState<KodejiApp> {
 
       if (token != null) {
         print('FCM: Native Mobile Token generated: $token');
+        await _reportLog('FCM: Token generated successfully on device. Length: ${token.length}');
         await _syncTokenWithServer(token);
+      } else {
+        print('FCM: Native Mobile Token is null.');
+        await _reportLog('FCM: Token generated on device is null.');
       }
 
       // 3. Listen to incoming foreground notifications
@@ -78,6 +101,7 @@ class _KodejiAppState extends ConsumerState<KodejiApp> {
       });
     } catch (e) {
       print('FCM: Initialization failed: $e');
+      await _reportLog('FCM: Initialization failed', e);
     }
   }
 
@@ -100,11 +124,14 @@ class _KodejiAppState extends ConsumerState<KodejiApp> {
 
       if (response.statusCode == 200) {
         print('FCM: Token synchronized successfully with backend.');
+        await _reportLog('FCM: Token synchronized successfully with backend.');
       } else {
         print('FCM: Backend returned error code: ${response.statusCode}');
+        await _reportLog('FCM: Backend returned error code: ${response.statusCode}. Body: ${response.body}');
       }
     } catch (e) {
       print('FCM: Failed to synchronize token with server: $e');
+      await _reportLog('FCM: Failed to synchronize token with server', e);
     }
   }
 
