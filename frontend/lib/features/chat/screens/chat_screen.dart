@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import '../../../core/providers/chat_provider.dart';
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key});
@@ -24,7 +26,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     super.dispose();
   }
 
-  /// Automatically scrolls to the bottom of the chat list
   void _scrollToBottom() {
     if (_scrollController.hasClients) {
       _scrollController.animateTo(
@@ -35,28 +36,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
-  /// Handles sending user text and resetting input state
   void _handleSend() {
     final text = _messageController.text.trim();
     if (text.isEmpty) return;
-
     _messageController.clear();
     ref.read(chatProvider.notifier).sendMessage(text, isFeynman: _isFeynmanMode);
-    
-    // Tiny delay to let the UI render the user bubble before scrolling
     Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);
   }
 
-  /// Triggers the Feynman Mode flow
   void _startFeynmanMode(String framework, String language) {
     setState(() {
       _isFeynmanMode = true;
     });
-    
     final prompt = language == 'fr'
         ? "Propose-moi un concept clé du framework $framework et explique-le moi très simplement. Demande-moi ensuite de te le réexpliquer."
         : "Propose a key concept of the $framework framework, explain it simply, and then ask me to explain it back to you.";
-        
     ref.read(chatProvider.notifier).sendMessage(prompt, isFeynman: true);
   }
 
@@ -64,9 +58,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Widget build(BuildContext context) {
     final chatState = ref.watch(chatProvider);
     final settings = ref.watch(settingsProvider);
+    final loc = ref.watch(appLocalizationsProvider); // <-- LOCALISATION
 
-    // Call scroll to bottom whenever a new reply arrives
-    ref.listen(chatProvider, (_, __) => WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom()));
+    ref.listen(chatProvider, (_, __) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+    });
 
     return Scaffold(
       appBar: PreferredSize(
@@ -82,7 +78,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   const Icon(Icons.info_outline, size: 16, color: AppTheme.textSecondary),
                   const SizedBox(width: 6),
                   Text(
-                    'Contexte actif : ${settings.framework.toUpperCase()} (${settings.language.toUpperCase()})',
+                    '${loc.get('active_context')} : ${settings.framework.toUpperCase()} (${settings.language.toUpperCase()})', // <-- TRADUIT
                     style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
                   ),
                 ],
@@ -96,14 +92,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       _isFeynmanMode = false;
                     });
                   },
-                )
+                ),
             ],
           ),
         ),
       ),
       body: Column(
         children: [
-          // Chat messages list
           Expanded(
             child: chatState.messages.isEmpty
                 ? Center(
@@ -114,10 +109,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         children: [
                           const Icon(Icons.forum_outlined, size: 48, color: AppTheme.textSecondary),
                           const SizedBox(height: 16),
-                          const Text(
-                            'Posez une question technique ou lancez une session Feynman.',
+                          Text(
+                            loc.get('ask_question'), // <-- TRADUIT
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: AppTheme.textSecondary),
+                            style: const TextStyle(color: AppTheme.textSecondary),
                           ),
                           const SizedBox(height: 16),
                           ElevatedButton.icon(
@@ -127,7 +122,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             ),
                             onPressed: () => _startFeynmanMode(settings.framework, settings.language),
                             icon: const Icon(Icons.psychology),
-                            label: const Text('Mode Feynman : "Explique-moi"'),
+                            label: Text(loc.get('feynman_btn')), // <-- TRADUIT
                           ),
                         ],
                       ),
@@ -142,16 +137,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       return Align(
                         alignment: message.isUser ? Alignment.centerRight : Alignment.centerLeft,
                         child: Container(
-                          // Fixed: wrapped maxWidth inside BoxConstraints
                           constraints: BoxConstraints(
                             maxWidth: MediaQuery.of(context).size.width * 0.8,
                           ),
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            // Fixed: replaced deprecated withOpacity with withValues
-                            color: message.isUser 
-                                ? AppTheme.primary.withValues(alpha: 0.15) 
+                            color: message.isUser
+                                ? AppTheme.primary.withValues(alpha: 0.15)
                                 : AppTheme.cardBackground,
                             borderRadius: BorderRadius.only(
                               topLeft: const Radius.circular(12),
@@ -163,6 +156,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           child: MarkdownBody(
                             data: message.content,
                             selectable: true,
+                            styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
+                              p: const TextStyle(height: 1.4, fontSize: 14),
+                              code: GoogleFonts.jetBrainsMono(
+                                backgroundColor: AppTheme.background,
+                                color: Colors.amberAccent,
+                                fontSize: 12,
+                              ),
+                              codeblockPadding: const EdgeInsets.all(12),
+                              codeblockDecoration: BoxDecoration(
+                                color: AppTheme.background,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppTheme.textSecondary.withValues(alpha: 0.15)),
+                              ),
+                            ),
                           ),
                         ),
                       );
@@ -170,7 +177,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
           ),
 
-          // Loading Indicator
+          // Loading spinner
           if (chatState.isLoading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 8.0),
@@ -181,10 +188,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ),
             ),
 
-          // Feynman active chip helper
+          // Feynman mode active banner
           if (_isFeynmanMode && chatState.messages.isNotEmpty)
             Container(
-              // Fixed: replaced deprecated withOpacity with withValues
               color: AppTheme.secondary.withValues(alpha: 0.1),
               padding: const EdgeInsets.all(8),
               child: Row(
@@ -192,24 +198,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 children: [
                   const Icon(Icons.psychology, size: 16, color: AppTheme.secondary),
                   const SizedBox(width: 8),
-                  const Text(
-                    'Mode Feynman actif : simplifiez et expliquez en retour.',
-                    style: TextStyle(fontSize: 12, color: AppTheme.secondary, fontWeight: FontWeight.bold),
+                  Text(
+                    loc.get('feynman_active_helper'), // <-- TRADUIT
+                    style: const TextStyle(fontSize: 12, color: AppTheme.secondary, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(width: 8),
                   GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _isFeynmanMode = false;
-                      });
-                    },
+                    onTap: () => setState(() => _isFeynmanMode = false),
                     child: const Icon(Icons.cancel, size: 16, color: AppTheme.error),
-                  )
+                  ),
                 ],
               ),
             ),
 
-          // Message input bar
+          // Input bar
           Container(
             padding: const EdgeInsets.all(12.0),
             color: AppTheme.cardBackground,
@@ -220,7 +222,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     controller: _messageController,
                     onSubmitted: (_) => _handleSend(),
                     decoration: InputDecoration(
-                      hintText: _isFeynmanMode ? 'Répondez avec vos propres mots...' : 'Posez votre question...',
+                      hintText: _isFeynmanMode
+                          ? loc.get('write_own_words')    // <-- TRADUIT
+                          : loc.get('ask_your_question'),  // <-- TRADUIT
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(24.0),
                         borderSide: BorderSide.none,

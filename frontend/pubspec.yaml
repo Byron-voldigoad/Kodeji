@@ -20,13 +20,24 @@ dependencies:
   flutter_markdown: ^0.7.3+1
   firebase_core: ^4.11.0
   firebase_messaging: ^16.4.1
+  google_fonts: ^6.2.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
 
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.13.1
 
 flutter:
-
   uses-material-design: true
+
+  # Register the app logo asset
+  assets:
+    - assets/logo.jpg
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/logo.jpg"
+  remove_alpha_ios: true

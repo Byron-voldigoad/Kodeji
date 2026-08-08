@@ -4,6 +4,8 @@ import 'package:http/http.dart' as http;
 import '../models/quiz_model.dart';
 import '../network/api_client.dart';
 import 'settings_provider.dart';
+import 'fcm_provider.dart';
+import 'progression_provider.dart';
 
 class QuizState {
   final List<QuizQuestion> questions;
@@ -14,6 +16,7 @@ class QuizState {
   final bool isLoading;
   final String? errorMessage;
   final String? motivationalMessage;
+  final String topic;
 
   QuizState({
     required this.questions,
@@ -24,6 +27,7 @@ class QuizState {
     this.isLoading = false,
     this.errorMessage,
     this.motivationalMessage,
+    this.topic = '',
   });
 
   QuizState copyWith({
@@ -35,6 +39,7 @@ class QuizState {
     bool? isLoading,
     String? errorMessage,
     String? motivationalMessage,
+    String? topic,
   }) {
     return QuizState(
       questions: questions ?? this.questions,
@@ -45,6 +50,7 @@ class QuizState {
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage ?? this.errorMessage,
       motivationalMessage: motivationalMessage ?? this.motivationalMessage,
+      topic: topic ?? this.topic,
     );
   }
 
@@ -59,6 +65,7 @@ class QuizState {
       isLoading: isLoading,
       errorMessage: errorMessage,
       motivationalMessage: motivationalMessage,
+      topic: topic,
     );
   }
 }
@@ -71,7 +78,7 @@ class QuizNotifier extends Notifier<QuizState> {
 
   /// Fetches a new 5-question quiz from the backend
   Future<void> fetchQuiz(String topic) async {
-    state = QuizState(questions: [], isLoading: true);
+    state = QuizState(questions: [], isLoading: true, topic: topic);
 
     try {
       final settings = ref.read(settingsProvider);
@@ -92,6 +99,7 @@ class QuizNotifier extends Notifier<QuizState> {
         state = QuizState(
           questions: quiz.questions,
           isLoading: false,
+          topic: topic,
         );
       } else {
         state = QuizState(
@@ -129,7 +137,26 @@ class QuizNotifier extends Notifier<QuizState> {
     if (state.currentQuestionIndex < state.questions.length - 1) {
       state = state.resetForNextQuestion(nextIndex: state.currentQuestionIndex + 1);
     } else {
+      _saveQuizScore();
       _generateMotivationalFeedback();
+    }
+  }
+
+  Future<void> _saveQuizScore() async {
+    final token = await ref.read(fcmTokenProvider.notifier).resolveIdentity() ?? ref.read(fcmTokenProvider);
+    if (token == null) return;
+    final settings = ref.read(settingsProvider);
+    try {
+      final response = await http.post(
+        Uri.parse('${ApiClient.baseUrl}/quiz/score'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'fcm_token': token, 'framework': settings.framework, 'topic': state.topic, 'score': state.score, 'total': state.questions.length}),
+      );
+      if (response.statusCode == 201) {
+        ref.invalidate(progressionProvider);
+      }
+    } catch (_) {
+      // A score save must not block the end-of-quiz experience.
     }
   }
 

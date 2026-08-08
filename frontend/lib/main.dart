@@ -9,7 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'firebase_options.dart';
 import 'core/theme/app_theme.dart';
 import 'core/network/api_client.dart';
-import 'features/home/screens/main_screen.dart';
+import 'features/home/screens/splash_screen.dart';
+import 'core/providers/fcm_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -81,6 +82,11 @@ class _KodejiAppState extends ConsumerState<KodejiApp> {
 
       if (token != null) {
         print('FCM: Native Mobile Token generated: $token');
+        
+        // --- INSTILL TOKEN TO PROVIDER SO OTHER SCREENS CAN ACCESS IT ---
+        ref.read(fcmTokenProvider.notifier).state = token;
+        // -----------------------------------------------------------------
+
         await _reportLog('FCM: Token generated successfully on device. Length: ${token.length}');
         await _syncTokenWithServer(token);
       } else {
@@ -141,7 +147,7 @@ class _KodejiAppState extends ConsumerState<KodejiApp> {
       title: 'Kodeji',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
-      home: const MainScreen(),
+      home: const SplashScreen(),
     );
   }
 }

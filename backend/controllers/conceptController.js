@@ -32,15 +32,18 @@ async function getDailyConcept(req, res) {
     const today = new Date().toISOString().split('T')[0];
 
     if (random !== true) {
-      const { data: cachedConcept, error: fetchError } = await supabase
+      const { data: cachedRows, error: fetchError } = await supabase
         .from('concepts')
         .select('*')
         .eq('framework', framework.toLowerCase())
         .eq('language', language.toLowerCase())
         .eq('date', today)
-        .maybeSingle();
+        .order('date', { ascending: false })
+        .limit(1);
 
       if (fetchError) throw fetchError;
+
+      const cachedConcept = cachedRows?.[0] ?? null;
 
       if (cachedConcept) {
         return res.status(200).json({ ...cachedConcept, cached: true });
@@ -54,7 +57,7 @@ Make sure the explanations are accessible to junior-to-mid level developers but 
 
     const generatedContent = await generateJSON(SYSTEM_PROMPT, userPrompt);
 
-    const { data: insertedData, error: insertError } = await supabase
+    const { data: insertedRows, error: insertError } = await supabase
       .from('concepts')
       .insert([
         {
@@ -65,12 +68,26 @@ Make sure the explanations are accessible to junior-to-mid level developers but 
           date: random ? null : today
         }
       ])
-      .select()
-      .single();
+      .select();
 
-    if (insertError) throw insertError;
+    if (insertError) {
+      // If a concurrent request already inserted today's concept (race condition),
+      // gracefully fall back to fetching whichever row is available
+      const { data: fallbackRows } = await supabase
+        .from('concepts')
+        .select('*')
+        .eq('framework', framework.toLowerCase())
+        .eq('language', language.toLowerCase())
+        .eq('date', today)
+        .limit(1);
 
-    return res.status(200).json({ ...insertedData, cached: false });
+      if (fallbackRows?.[0]) {
+        return res.status(200).json({ ...fallbackRows[0], cached: true });
+      }
+      throw insertError;
+    }
+
+    return res.status(200).json({ ...insertedRows[0], cached: false });
   } catch (error) {
     console.error('Concept generation controller error:', error);
     return res.status(500).json({ error: 'Failed to process daily concept request' });

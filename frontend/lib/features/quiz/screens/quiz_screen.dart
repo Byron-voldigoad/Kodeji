@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import '../../../core/providers/quiz_provider.dart';
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 
 class QuizScreen extends ConsumerStatefulWidget {
@@ -25,17 +26,18 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final quizState = ref.watch(quizProvider);
+    final loc = ref.watch(appLocalizationsProvider); // <-- LOCALISATION
     final availableTopics = _frameworkTopics[settings.framework] ?? ['Général'];
 
     // SCREEN STATE 1: Loading
     if (quizState.isLoading && quizState.questions.isEmpty) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text('Génération des questions par l\'IA...', style: TextStyle(color: AppTheme.textSecondary)),
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
+            Text(loc.get('quiz_loading'), style: const TextStyle(color: AppTheme.textSecondary)), // <-- TRADUIT
           ],
         ),
       );
@@ -51,11 +53,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
             children: [
               const Icon(Icons.error_outline, size: 48, color: AppTheme.error),
               const SizedBox(height: 16),
-              Text(quizState.errorMessage!),
+              Text(loc.get('quiz_error')), // <-- TRADUIT
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: () => ref.read(quizProvider.notifier).fetchQuiz(_currentSelectedTopic),
-                child: const Text('Réessayer'),
+                child: Text(loc.get('retry')), // <-- TRADUIT
               ),
             ],
           ),
@@ -70,14 +72,14 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Testez votre niveau',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            Text(
+              loc.get('quiz_title'), // <-- TRADUIT
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Sélectionnez un thème. L\'IA va générer un quiz de niveau entretien technique de 5 questions.',
-              style: TextStyle(color: AppTheme.textSecondary),
+            Text(
+              loc.get('quiz_subtitle'), // <-- TRADUIT
+              style: const TextStyle(color: AppTheme.textSecondary),
             ),
             const SizedBox(height: 20),
 
@@ -93,19 +95,19 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
+                        children: [
                           Text(
-                            'Entraînement Intercalé',
-                            style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.secondary),
+                            loc.get('interleaved_training'), // <-- TRADUIT
+                            style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.secondary),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           Text(
-                            'Le mode Général mélange les sujets pour forcer votre cerveau à s\'adapter rapidement.',
-                            style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-                          )
+                            loc.get('interleaved_subtitle'), // <-- TRADUIT
+                            style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                          ),
                         ],
                       ),
-                    )
+                    ),
                   ],
                 ),
               ),
@@ -157,10 +159,10 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
             children: [
               const Icon(Icons.emoji_events, size: 64, color: Colors.amber),
               const SizedBox(height: 16),
-              const Text(
-                'Quiz Terminé !',
+              Text(
+                loc.get('quiz_completed'), // <-- TRADUIT
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
 
@@ -192,13 +194,13 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        children: const [
-                          Icon(Icons.assistant, color: AppTheme.success),
-                          SizedBox(width: 8),
+                        children: [
+                          const Icon(Icons.assistant, color: AppTheme.success),
+                          const SizedBox(width: 8),
                           Text(
-                            'Recommandation de l\'IA',
-                            style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.success),
-                          )
+                            loc.get('ai_recommendation'), // <-- TRADUIT
+                            style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.success),
+                          ),
                         ],
                       ),
                       const Divider(),
@@ -220,7 +222,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Finish actions buttons
+              // Finish action buttons
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primary,
@@ -231,7 +233,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                   ref.read(quizProvider.notifier).fetchQuiz(_currentSelectedTopic);
                 },
                 icon: const Icon(Icons.replay),
-                label: const Text('Recommencer le même sujet'),
+                label: Text(loc.get('restart_same_topic')), // <-- TRADUIT
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
@@ -242,7 +244,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                   ref.read(quizProvider.notifier).resetQuiz();
                 },
                 icon: const Icon(Icons.list),
-                label: const Text('Choisir un autre sujet'),
+                label: Text(loc.get('choose_another_topic')), // <-- TRADUIT
               ),
             ],
           ),
@@ -265,11 +267,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Thème : ${_currentSelectedTopic.toUpperCase()}',
+                  '${loc.get('theme')} : ${_currentSelectedTopic.toUpperCase()}', // <-- TRADUIT
                   style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12),
                 ),
                 Text(
-                  'Question ${quizState.currentQuestionIndex + 1} / $totalQuestions',
+                  '${loc.get('question')} ${quizState.currentQuestionIndex + 1} / $totalQuestions', // <-- TRADUIT
                   style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primary),
                 ),
               ],
@@ -300,18 +302,14 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
               Color optionColor = AppTheme.cardBackground;
               IconData? optionIcon;
 
-              // Color calculations after user validates an answer
               if (quizState.isAnswered) {
                 if (index == question.correctAnswerIndex) {
-                  // Correct answer is always highlighted green
                   optionColor = AppTheme.success.withValues(alpha: 0.2);
                   optionIcon = Icons.check_circle;
                 } else if (index == quizState.selectedOptionIndex) {
-                  // User selected a wrong answer -> highlight red
                   optionColor = AppTheme.error.withValues(alpha: 0.2);
                   optionIcon = Icons.cancel;
                 } else {
-                  // Dim non-selected wrong options
                   optionColor = AppTheme.cardBackground.withValues(alpha: 0.5);
                 }
               }
@@ -319,10 +317,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
               return Card(
                 color: optionColor,
                 child: ListTile(
-                  title: Text(
-                    optionText,
-                    style: const TextStyle(fontSize: 14),
-                  ),
+                  title: Text(optionText, style: const TextStyle(fontSize: 14)),
                   trailing: optionIcon != null ? Icon(optionIcon, color: optionColor.withValues(alpha: 1.0)) : null,
                   onTap: () => ref.read(quizProvider.notifier).selectOption(index),
                 ),
@@ -341,13 +336,13 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        children: const [
-                          Icon(Icons.help_outline, color: AppTheme.primary),
-                          SizedBox(width: 8),
+                        children: [
+                          const Icon(Icons.help_outline, color: AppTheme.primary),
+                          const SizedBox(width: 8),
                           Text(
-                            'Explication théorique',
-                            style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primary),
-                          )
+                            loc.get('theoretical_explanation'), // <-- TRADUIT
+                            style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primary),
+                          ),
                         ],
                       ),
                       const Divider(),
@@ -365,9 +360,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                 ),
                 onPressed: () => ref.read(quizProvider.notifier).nextQuestion(),
                 child: Text(
-                  quizState.currentQuestionIndex == totalQuestions - 1 
-                      ? 'Terminer et voir le score' 
-                      : 'Question Suivante',
+                  quizState.currentQuestionIndex == totalQuestions - 1
+                      ? loc.get('see_results')    // <-- TRADUIT
+                      : loc.get('next_question'), // <-- TRADUIT
                 ),
               ),
             ],
